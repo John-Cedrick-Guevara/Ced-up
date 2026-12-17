@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Architecture</title>
+<!-- TEMPLATE: replace <title>, every [bracketed] value, and the sample diagrams. Delete sections that add no information. This HTML is published as a Claude Artifact and is NOT saved in the project (keep it in the scratchpad). Diagrams are hand-placed inline SVG; follow SKILL.md for grid and style. Keep the .d-* classes and the <defs> marker in every svg. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1d21; --muted: #4a525d; --border: #dfe3e8;
+    --box: #ffffff; --box-line: #c9c9bd; --group: #ececea; --group-line: #c9c9bd; --arrow: #b5b5a8;
+    --hl: #d6e0eb; --hl-line: #2b6fd6; --hl-soft: #e3edf8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111316; --fg: #e8eaed; --muted: #9aa2ad; --border: #2c3138;
+      --box: #1a1d21; --box-line: #4a4f57; --group: #22262b; --group-line: #4a4f57; --arrow: #6b717a;
+      --hl: #1f3550; --hl-line: #5aa2e6; --hl-soft: #1b2f47;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111316; --fg: #e8eaed; --muted: #9aa2ad; --border: #2c3138;
+    --box: #1a1d21; --box-line: #4a4f57; --group: #22262b; --group-line: #4a4f57; --arrow: #6b717a;
+    --hl: #1f3550; --hl-line: #5aa2e6; --hl-soft: #1b2f47;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  header p { color: var(--muted); margin: 4px 0 0; }
+  nav { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); padding: 10px 0; margin: 16px 0 8px; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 14px; }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--hl-line); }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 20px; margin: 40px 0 8px; scroll-margin-top: 56px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  figure { margin: 12px 0; overflow-x: auto; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  svg.d { display: block; width: 100%; min-width: 640px; height: auto; font-family: inherit; }
+  .d-title { font-size: 22px; font-weight: 700; fill: var(--fg); }
+  .d-box { fill: var(--box); stroke: var(--box-line); stroke-width: 2; }
+  .d-group { fill: var(--group); stroke: var(--group-line); stroke-width: 2; }
+  .d-hl { fill: var(--hl); stroke: var(--hl-line); stroke-width: 3; }
+  .d-hl-soft { fill: var(--hl-soft); stroke: var(--hl-line); stroke-width: 3; }
+  .d-name { font-size: 18px; font-weight: 700; fill: var(--fg); text-anchor: middle; }
+  .d-sub { font-size: 15px; fill: var(--muted); text-anchor: middle; }
+  .d-note { font-size: 15px; fill: var(--muted); }
+  .d-line { fill: none; stroke: var(--arrow); stroke-width: 2; marker-end: url(#arr); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .gap { color: #c0392b; font-weight: 600; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>[System name] architecture</h1>
+    <p>[One line: what the system does, for whom.] · Source: product/spec.md · Agent context: architecture/*.mmd · [Status: draft / approved]</p>
+  </header>
+
+  <nav>
+    <a href="#containers">Containers</a><a href="#flows">Core features</a><a href="#data">Data</a>
+    <a href="#decisions">Decisions</a><a href="#coverage">Coverage</a><a href="#risks">Risks &amp; open questions</a>
+  </nav>
+
+  <section id="containers">
+    <h2>Containers</h2>
+    <figure>
+      <svg class="d" viewBox="0 0 1000 640" role="img" aria-label="[Containers diagram: one-line claim]">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--arrow)"/></marker></defs>
+        <text class="d-title" x="30" y="36">[Claim: what runs where, and what is outside]</text>
+
+        <!-- people / clients, top row, outside the group -->
+        <rect class="d-box" x="60" y="70" width="240" height="80" rx="14"/>
+        <text class="d-name" x="180" y="106">[User role]</text><text class="d-sub" x="180" y="130">[how they connect]</text>
+        <rect class="d-box" x="400" y="70" width="300" height="80" rx="14"/>
+        <text class="d-name" x="550" y="106">[Other client]</text><text class="d-sub" x="550" y="130">[e.g. API consumer]</text>
+
+        <!-- group = trust / deployment boundary; label bottom-left -->
+        <rect class="d-group" x="30" y="190" width="700" height="420" rx="14"/>
+        <text class="d-name" x="50" y="592" style="text-anchor:start">[Boundary: where it runs]</text>
+
+        <rect class="d-box" x="60" y="215" width="640" height="80" rx="12"/>
+        <text class="d-name" x="380" y="250">[Entry point]</text><text class="d-sub" x="380" y="274">[tech · what it routes]</text>
+
+        <rect class="d-box" x="60" y="350" width="300" height="90" rx="12"/>
+        <text class="d-name" x="210" y="385">[Container]</text><text class="d-sub" x="210" y="409">[tech · responsibility]</text>
+
+        <!-- highlighted = the box this diagram is about (max one) -->
+        <rect class="d-hl" x="400" y="350" width="300" height="90" rx="12"/>
+        <text class="d-name" x="550" y="385">[Focus container]</text><text class="d-sub" x="550" y="409">[tech · responsibility]</text>
+
+        <rect class="d-box" x="400" y="470" width="300" height="80" rx="12"/>
+        <text class="d-name" x="550" y="505">[Database]</text><text class="d-sub" x="550" y="529">[owns: entities]</text>
+
+        <!-- outside the boundary, with a note above -->
+        <text class="d-note" x="870" y="338" text-anchor="middle">over the internet</text>
+        <rect class="d-box" x="770" y="350" width="200" height="90" rx="12"/>
+        <text class="d-name" x="870" y="385">[External system]</text><text class="d-sub" x="870" y="409">[what it provides]</text>
+
+        <!-- arrows: straight or one-elbow, never crossing a box -->
+        <path class="d-line" d="M180 150V215"/><path class="d-line" d="M550 150V215"/>
+        <path class="d-line" d="M210 295V350"/><path class="d-line" d="M550 295V350"/>
+        <path class="d-line" d="M400 395H360"/><path class="d-line" d="M550 440V470"/>
+        <path class="d-line" d="M700 395H770"/>
+      </svg>
+      <figcaption>[One claim: the deployable units, what each owns, and how they talk.]</figcaption>
+    </figure>
+  </section>
+
+  <section id="flows">
+    <h2>Core features</h2>
+    <!-- One h3 + figure per core feature (J-xx), each with its own flowchart. Copy this block; give each svg a unique marker id (arr2, arr3, ...) and update its <style> to match. -->
+    <h3>J-01 [Core feature name]</h3>
+    <figure>
+      <svg class="d" viewBox="0 0 1000 430" role="img" aria-label="[Flow diagram: one-line claim]">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--arrow)"/></marker></defs>
+        <style>.d-line{marker-end:url(#arr2)}</style>
+        <text class="d-title" x="30" y="36">[Claim: how J-01 ends]</text>
+
+        <rect class="d-box" x="30" y="60" width="200" height="80" rx="14"/>
+        <text class="d-name" x="130" y="95">[Trigger]</text><text class="d-sub" x="130" y="119">[input]</text>
+        <rect class="d-box" x="290" y="60" width="200" height="80" rx="14"/>
+        <text class="d-name" x="390" y="95">[Step]</text><text class="d-sub" x="390" y="119">[who or what does it]</text>
+
+        <!-- decision = diamond; branch labels sit beside the line -->
+        <path class="d-box" d="M640 50L740 100L640 150L540 100z"/>
+        <text class="d-name" x="640" y="97">[Check]</text><text class="d-sub" x="640" y="118">[rule]</text>
+
+        <rect class="d-box" x="800" y="60" width="170" height="80" rx="14"/>
+        <text class="d-name" x="885" y="95">[Failure path]</text><text class="d-sub" x="885" y="119">[what happens]</text>
+        <rect class="d-box" x="540" y="200" width="200" height="60" rx="14"/>
+        <text class="d-name" x="640" y="236">[Happy path]</text>
+
+        <!-- terminal state, highlighted, usually the human or final decision -->
+        <rect class="d-hl-soft" x="290" y="310" width="680" height="80" rx="14"/>
+        <text class="d-name" x="630" y="345">[End state]</text><text class="d-sub" x="630" y="369">[who confirms, what is persisted]</text>
+
+        <path class="d-line" d="M230 100H290"/><path class="d-line" d="M490 100H540"/>
+        <path class="d-line" d="M740 100H800"/><text class="d-note" x="745" y="90">no</text>
+        <path class="d-line" d="M640 150V200"/><text class="d-note" x="650" y="180">yes</text>
+        <path class="d-line" d="M640 260V310"/><path class="d-line" d="M885 140V310"/>
+      </svg>
+      <figcaption>[One claim: how J-01 moves through the system, including the failure path.]</figcaption>
+    </figure>
+  </section>
+
+  <section id="data">
+    <h2>Data</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Entity</th><th>Source of truth</th><th>Written by</th><th>Read by</th><th>Notes</th></tr>
+      <tr><td>[Entity]</td><td>[Database]</td><td>[API]</td><td>[Web, Worker]</td><td>[PII? retention?]</td></tr>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <div class="table-wrap"><table>
+      <tr><th>ID</th><th>Decision</th><th>Why</th><th>Alternative rejected</th></tr>
+      <tr><td>AD-01</td><td>[Decision]</td><td>[Driven by QA-xx / constraint]</td><td>[Option + why not]</td></tr>
+    </table></div>
+  </section>
+
+  <section id="coverage">
+    <h2>Requirement coverage</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Req</th><th>Summary</th><th>Satisfied by</th><th>Flow</th></tr>
+      <tr><td>FR-01</td><td>[Requirement]</td><td>[API, Database]</td><td>J-01</td></tr>
+      <tr><td>QA-01</td><td>[Quality target]</td><td class="gap">GAP: [what's missing]</td><td>—</td></tr>
+    </table></div>
+  </section>
+
+  <section id="risks">
+    <h2>Risks, assumptions &amp; open questions</h2>
+    <ul>
+      <li><b>Risk:</b> [risk] → [mitigation]</li>
+      <li><b>Assumption:</b> [assumption] (from spec A-xx)</li>
+      <li><b>Open:</b> [question for the user]</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

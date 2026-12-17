@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""uac-check: the PR body's User acceptance + Evidence must quote the spec's criteria exactly.
+
+Usage (from the project root):
+  uac-check PLAN --skeleton   print the UAC items and Evidence rows to fill in
+  uac-check PLAN BODY         check a PR body; exit 1 with every problem
+
+Source, by fixed ID (never retype the text: copy it from --skeleton):
+  AC-i = the spec's "## Acceptance criteria" bullets, MNB-i = its "## Must not break" bullets, in order
+  ("- AC-1: text" or "- text"). The PR covers all of them.
+"""
+import argparse, re, sys
+from pathlib import Path
+
+ID_RE = r"\**((?:AC|MNB)-\d+)\**"
+
+
+def bullets(md, heading):
+    """Bullet texts under '## heading' (checkbox stripped)."""
+    m = re.search(rf"^## {re.escape(heading)}\s*$(.*?)(?=^## |\Z)", md, re.M | re.S)
+    if not m:
+        return []
+    strip = lambda b: re.sub(r"^(?:\[[ xX]\]\s*)?(?:\**(?:AC|MNB)-\d+\**:\s*)?", "", b).strip()  # "- AC-1: text" -> "text"
+    return [strip(b) for b in re.findall(r"^- (.+)$", m[1], re.M)]
+
+
+def section(md, heading):
+    m = re.search(rf"^## {re.escape(heading)}\s*$(.*?)(?=^## |\Z)", md, re.M | re.S)
+    return m[1] if m else None
+
+
+def expected(plan_path):
+    """Return ordered {id: text} this PR must cover."""
+    plan = Path(plan_path).read_text()
+    ac = {f"AC-{i}": c for i, c in enumerate(bullets(plan, "Acceptance criteria"), 1)}
+    mnb = {f"MNB-{i}": c for i, c in enumerate(bullets(plan, "Must not break"), 1)}
+    return {**mnb, **ac}
+
+
+def cells(row):
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", row.strip().strip("|"))]
+
+
+def check(want, body, problems):
+    uac, ev = section(body, "User acceptance"), section(body, "Evidence")
+    if uac is None:
+        problems.append("PR body has no '## User acceptance' section")
+    if ev is None:
+        problems.append("PR body has no '## Evidence' section")
+    if uac is None or ev is None:
+        return
+    items = [(m[1] if m else None, line) for line in re.findall(r"^- \[[ xX]\] .*$", uac, re.M)
+             for m in [re.match(rf"^- \[[ xX]\] {ID_RE}\s", line)]]
+    rows = [cells(r) for r in re.findall(r"^\|.*\|\s*$", ev, re.M)]
+    rows = [r for r in rows if r and not re.fullmatch(r":?-+:?", r[0]) and r[0].lower() != "criterion"]
+    ev_ids = []
+    for r in rows:
+        m = re.match(rf"^{ID_RE}\s", r[0] + " ")
+        ev_ids.append(m[1] if m else None)
+    uac_ids = [i for i, _ in items]
+    for i, line in items:
+        if i is None:
+            problems.append(f"User acceptance item without a criterion ID: {line[:80]}")
+        elif i not in want:
+            problems.append(f"User acceptance {i} is not a criterion of this PR")
+    for i in [x for x in set(uac_ids) if x and uac_ids.count(x) > 1]:
+        problems.append(f"User acceptance {i} appears more than once")
+    for cid, text in want.items():
+        line = next((l for i, l in items if i == cid), None)
+        if line is None:
+            problems.append(f"User acceptance missing {cid} \"{text}\"")
+            continue
+        q = f'"{text}"'
+        if q not in line:
+            problems.append(f"User acceptance {cid} must quote the criterion exactly: {q}")
+        elif "→" not in line.split(q, 1)[1]:
+            problems.append(f"User acceptance {cid} needs '→ <steps> → <what they should see>' after the criterion")
+        row = next((r for r, i in zip(rows, ev_ids) if i == cid), None)
+        if row is None:
+            problems.append(f"Evidence has no row for {cid}")
+        else:
+            if q not in row[0]:
+                problems.append(f"Evidence {cid} must quote the criterion exactly: {q}")
+            if len(row) < 3 or any(not c or c.startswith("<") for c in row[1:3]):
+                problems.append(f"Evidence {cid} needs how it was checked and the real result")
+    extra = [i for i in ev_ids if i and i not in uac_ids]
+    if extra:
+        problems.append(f"Evidence rows with no User acceptance item: {', '.join(extra)}")
+    if [i for i in uac_ids if i] != [i for i in ev_ids if i in uac_ids]:
+        problems.append("Evidence rows must follow the User acceptance order")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("plan")
+    ap.add_argument("body", nargs="?")
+    ap.add_argument("--skeleton", action="store_true")
+    a = ap.parse_args()
+    want = expected(a.plan)
+    problems = [] if want else ["plan has no '## Acceptance criteria' or '## Must not break' bullets"]
+    if a.skeleton:
+        print("## User acceptance")
+        for cid, t in want.items():
+            print(f'- [ ] {cid} "{t}" → <steps a human follows> → <what they should see>')
+        print("\n## Evidence\n| Criterion | How checked | Result |\n|---|---|---|")
+        for cid, t in want.items():
+            t = t.replace("|", "\\|")  # keep the table intact; uac-check unescapes it
+            print(f'| {cid} "{t}" | <command / browser step> | <output excerpt or screenshot> |')
+        for p in problems:
+            print(f"warning: {p}", file=sys.stderr)
+        return 0
+    check(want, Path(a.body or ap.error("BODY required")).read_text(), problems)
+    if problems:
+        print("uac-check: FAIL")
+        print("\n".join(f"- {p}" for p in problems))
+        return 1
+    print(f"uac-check: OK ({', '.join(want)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
