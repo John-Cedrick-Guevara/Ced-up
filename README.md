@@ -9,6 +9,13 @@ product-discovery → architecture-design → prototyping → build-plan → bui
    spec + glossary     C4 diagram page      clickable app   task roadmap   prompt → PR     approve → senior
 ```
 
+## One chat for the whole idea: `/next`
+
+Run `/next` with an idea, and again whenever you want to move on. It reads the project's files, says what stage is next and, on your go, starts that stage in its own fresh session with a brief. Discovery is the exception: it interviews you in the same chat.
+
+- **Files are the memory.** `product/handoff.md` carries what the spec misses: your taste, rejected ideas, reasons, open questions and stage status. `/clear` whenever you like; `/next` picks up from the files.
+- **Why not a subagent per stage?** Subagents can't ask you questions, and discovery, design and planning are mostly questions. Subagents are used where they fit: research and review.
+
 ## Use it in your repo
 
 You don't need the whole chain. [Install](#install) once, then pick what fits:
@@ -16,7 +23,8 @@ You don't need the whole chain. [Install](#install) once, then pick what fits:
 | You have | Run | You get |
 |---|---|---|
 | An existing repo and a change to make | `/build-task add rate limiting to /login` | A plan to approve, then tests, code and a reviewed PR |
-| An idea, no code yet | `/product-discovery` | `product/spec.md`, then hand off to `/architecture-design` |
+| An idea, no code yet | `/next <your idea>` | Every stage in order, each in its own session |
+| An idea, and you only want the spec | `/product-discovery` | `product/spec.md` |
 | A change, on a token budget | `/quick-build add rate limiting to /login` | Same plan, tests, evidence and review, in one session instead of three agents |
 | A spec, no design | `/prototyping` | A clickable prototype on a Claude Design canvas |
 | A spec and an architecture | `/build-plan` | `build/tasks.json`, then `/build-task build T01` per task |
@@ -34,7 +42,8 @@ It copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and age
 
 | Skill | Does | Reads | Writes |
 |---|---|---|---|
-| `product-discovery` | Grills you like a product manager until every decision is made | your idea | `product/spec.md`, `CONTEXT.md` |
+| `next` | The one chat you talk to: finds the next stage, writes its brief, starts it in a fresh session | `product/handoff.md`, `build/tasks.json` | `product/handoff.md` |
+| `product-discovery` | Grills you like a product manager until every decision is made | your idea | `product/spec.md`, `CONTEXT.md`, `product/handoff.md`, `product/research/` |
 | `architecture-design` | Designs the system as container-box diagrams, a flowchart per core feature and decisions, with every requirement mapped to an owner | spec, glossary | `architecture/*.mmd` + `decisions.md` (agent context), architecture page (Claude Artifact) |
 | `prototyping` | Builds a clickable prototype on one Claude Design canvas that feels like the app: a coverage table first (every journey, FR and business rule on a screen, every state reachable by using the app), copy before layout, direction picked from 2–3 low-fi options, then one module per approved slice (hero first), each unslopped pass by pass and verified. Optional landing page (taste-skill) and side explorations (widgets, notch / Dynamic Island) | spec, glossary, architecture, your earlier work | Design canvas (Artifact), `prototype/copy.md`, `prototype/PREFERENCES.md` |
 | `build-plan` | Splits the build into small vertical-slice tasks, each with acceptance criteria, pass/fail checks and pointers to its architecture item and design screen | spec, architecture, prototype | `build/tasks.json`, `build/progress.md` |
@@ -102,7 +111,7 @@ Four layers keep code standards (rules nobody checks aren't rules):
 ## Requirements
 
 - [Claude Code](https://claude.com/claude-code), with claude.ai Artifacts for the architecture and prototype pages.
-- [mattpocock/skills](https://github.com/mattpocock/skills): `grilling`, `domain-modeling`, `tdd`, `code-review`.
+- [mattpocock/skills](https://github.com/mattpocock/skills): `grilling`, `domain-modeling`, `research`, `tdd`, `code-review`.
 - [unslop](https://github.com/heydamir/unslop) (`claude plugin install unslop --marketplace heydamir/unslop`): prototype direction and polish passes.
 - [taste-skill](https://github.com/Leonxlnx/taste-skill) (`/plugin marketplace add Leonxlnx/taste-skill`, then `/plugin install taste-skill@taste-skill`): copy lint, and landing pages.
 - Node.js, plus `gh` (logged in), `jq` and `python3` for the build.
@@ -128,7 +137,7 @@ If `ced-up` is "command not found", add `export PATH="$HOME/.local/bin:$PATH"` t
 
 For an existing project, run `ced-up` in its root.
 
-Then run `/product-discovery` in your project, or ask in plain words ("plan the build"), or `/build-task <what you want>` in any repo.
+Then run `/next <your idea>` in your project, or ask in plain words ("plan the build"), or `/build-task <what you want>` in any repo.
 
 ## Credits
 

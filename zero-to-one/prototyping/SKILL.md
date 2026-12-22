@@ -23,6 +23,7 @@ The output is **one Design canvas** (Artifact type "Design"). Read its instructi
 Order matters: each step fixes what the next one depends on. Don't skip ahead.
 
 ## 1. Inputs
+- Read `product/handoff.md` first if it exists: the user's taste, rejected ideas and open questions.
 - Read `product/spec.md`, `CONTEXT.md`, `architecture/*.mmd` if present. Glossary terms are UI labels.
 - **Read the user's related work**: earlier apps, artifacts they link (`Artifact` action `read`; for a Design canvas read `project/canvas.json`, then the newest boards, and pull out visible text and script data), old prototypes. Adopt their flows; list what you adopt.
 - **Conflicts:** the spec wins over a reference. Say so in one line.
@@ -72,6 +73,8 @@ The direction from §4 replaces unslop's own direction step; don't re-ask the us
 - Link the user to the module: `<url>#play-<path>` to play, `#artboard-<path>` to view.
 - After each round read comments (`ArtifactComments` action `read`). They are the next slice's requests. Threads not sent to Claude can't be resolved: tell the user which stay open.
 - Report: link, what changed, what you verified and what you didn't, open spec conflicts.
+
+- When the user approves the last slice: put the canvas URL at the top of `prototype/PREFERENCES.md`, and update `product/handoff.md`, if it exists, per `~/.claude/skills/next/handoff.md`.
 
 ## 8. Marketing / landing page (only if the spec has one)
 taste-skill (`design-taste-frontend`) is built for company websites, not app UI. Use it only for a landing artboard: read its `references/copy.md`, `copy-voice.md`, `layout-v4.md`, `sections.md` and follow its house rules. Its kit, deal scripts and gate run on a local `index.html`, not on a canvas artboard: skip them, or, if the user wants the production landing page, build it outside the canvas with taste-skill's full run.

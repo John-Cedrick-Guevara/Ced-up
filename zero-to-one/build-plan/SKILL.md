@@ -8,6 +8,7 @@ description: Turn product/spec.md, CONTEXT.md and the architecture `.mmd` files 
 Output: `build/tasks.json` (the roadmap, the agent's source of truth) and `build/progress.md` (session log). No code.
 
 ## 1. Inputs
+- Read `product/handoff.md` first if it exists. Anything under Taste or Rejected that affects a task goes into that task: build sessions may not see why otherwise.
 - Read `product/spec.md`, `CONTEXT.md`, `architecture/containers.mmd`, `architecture/features/*.mmd`, `architecture/decisions.md`, `prototype/` if present, any design artifacts the user links (claude.ai artifact URLs: read with the Artifact tool), and the repo. Use glossary terms in every title.
 - Record every design artifact URL under Project docs in `AGENTS.md`, so a later session can find it.
 - Ask only about gaps that change the breakdown (stack, test tooling, deploy target). Never invent requirements.
@@ -52,6 +53,7 @@ Show the list as a table: `id | title | blockedBy | refs | verify`. Ask: granula
 - `build/tasks.json` (array, dependency order).
 - `build/progress.md`: one header line, empty log.
 - Add the test/typecheck/lint commands to `AGENTS.md` once known.
+- Update `product/handoff.md`, if it exists, per `~/.claude/skills/next/handoff.md`.
 
 ## Updates
 Scope change later: add or edit tasks here, never mid-`build-task`. Don't delete tasks that already pass.

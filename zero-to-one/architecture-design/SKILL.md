@@ -17,6 +17,7 @@ architecture/
 ```
 
 ## Inputs
+- Read `product/handoff.md` first if it exists: the user's taste, rejected ideas and open questions.
 - Read `product/spec.md` and `CONTEXT.md`. Name boxes and data using glossary terms exactly.
 - Ask only about real gaps: missing quality targets, constraints, or integrations that change the architecture. Never invent requirements or silently make decisions. Put significant choices to the user with a recommendation.
 - No spec? Gather the essentials first: purpose, users, quality targets, constraints.
@@ -68,3 +69,4 @@ Not this skill's job: DB schemas, API contracts, function-level design, code, im
 - Each significant decision has its why and the alternative it beat.
 - Assumptions, risks, and open questions are listed (in the artifact and `decisions.md`).
 - The user has reviewed the artifact link.
+- `product/handoff.md`, if it exists, is updated per `~/.claude/skills/next/handoff.md`.
