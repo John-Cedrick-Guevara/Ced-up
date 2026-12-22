@@ -9,9 +9,11 @@ product-discovery → architecture-design → prototyping → build-plan → bui
    spec + glossary     C4 diagram page      clickable app   task roadmap   prompt → PR     approve → senior
 ```
 
-## One chat for the whole idea: `/next`
+## Fresh session, same context: `/next`
 
-Run `/next` with an idea, and again whenever you want to move on. It reads the project's files, says what stage is next and, on your go, starts that stage in its own fresh session with a brief. Discovery is the exception: it interviews you in the same chat.
+**Chat getting long?** Run `/next` in it. It saves what the chat knows to `product/session.md` (goal, decisions, findings with sources, what you said, what's half done, the next step) and opens a new session that continues from there. It passes conclusions, not the whole conversation, so the new chat starts small; the old transcript is linked for looking up a missing detail. `/next now prototype it` also tells the new session what to do.
+
+**Between stages?** Run `/next` with an idea, and again whenever you want to move on. It reads the project's files, says what stage is next and, on your go, starts that stage in its own fresh session with a brief. Discovery is the exception: it interviews you in the same chat.
 
 - **Files are the memory.** `product/handoff.md` carries what the spec misses: your taste, rejected ideas, reasons, open questions and stage status. `/clear` whenever you like; `/next` picks up from the files.
 - **Why not a subagent per stage?** Subagents can't ask you questions, and discovery, design and planning are mostly questions. Subagents are used where they fit: research and review.
@@ -42,7 +44,7 @@ It copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and age
 
 | Skill | Does | Reads | Writes |
 |---|---|---|---|
-| `next` | The one chat you talk to: finds the next stage, writes its brief, starts it in a fresh session | `product/handoff.md`, `build/tasks.json` | `product/handoff.md` |
+| `next` | Moves work to a fresh session: saves a long chat and continues it, or finds and starts the next stage | this chat, `product/handoff.md`, `build/tasks.json` | `product/session.md`, `product/handoff.md` |
 | `product-discovery` | Grills you like a product manager until every decision is made | your idea | `product/spec.md`, `CONTEXT.md`, `product/handoff.md`, `product/research/` |
 | `architecture-design` | Designs the system as container-box diagrams, a flowchart per core feature and decisions, with every requirement mapped to an owner | spec, glossary | `architecture/*.mmd` + `decisions.md` (agent context), architecture page (Claude Artifact) |
 | `prototyping` | Builds a clickable prototype on one Claude Design canvas that feels like the app: a coverage table first (every journey, FR and business rule on a screen, every state reachable by using the app), copy before layout, direction picked from 2–3 low-fi options, then one module per approved slice (hero first), each unslopped pass by pass and verified. Optional landing page (taste-skill) and side explorations (widgets, notch / Dynamic Island) | spec, glossary, architecture, your earlier work | Design canvas (Artifact), `prototype/copy.md`, `prototype/PREFERENCES.md` |
