@@ -1,14 +1,36 @@
 ---
 name: next
-description: The one chat the user talks to while taking an idea to shipped code. Reads the project's files, works out which stage is next (discovery, architecture, prototype, build plan, build), writes that stage's brief and starts it in its own fresh session, so no single chat carries every stage. Use when the user invokes /next, brings a new idea they want taken all the way to a build, or asks "what's next" or "where are we" on a project that has product/handoff.md.
+description: Move work to a fresh session without losing context. Run mid-chat when it gets long or bloated, it saves what the chat knows (goal, decisions, findings, what the user said, next step) and opens a new session that continues from there. Run between stages, it works out which stage of the idea-to-code flow is next (discovery, architecture, prototype, build plan, build) and starts it in its own session. Use when the user invokes /next, says the chat is bloated or wants to continue in a new chat, brings a new idea they want taken all the way to a build, or asks "what's next" or "where are we" on a project that has product/handoff.md.
 ---
 
 # Next
 
-You are the orchestrator. You route and keep state; the stage skills do the work. State lives in files, never in this chat, so the user can `/clear` or open a new chat at any time and `/next` picks up where they left off.
+Moves work into a fresh session without losing context. Two cases:
+- **Mid-work** (this chat holds research, decisions or half-done work): §1, save the chat and continue it in a new session.
+- **Between stages** (a new chat, or the stage here is finished): §2 on, find the next stage and start it.
 
-## 1. Read the state (cheaply)
-Read `product/handoff.md` and nothing else in full. Never load the spec, diagrams, prototype or code here: that is the bloat this skill exists to avoid.
+State lives in files. After a save, this chat can be closed or cleared.
+
+## 1. Mid-work: save and continue
+Applies when this chat holds anything a fresh session would need that isn't in a file yet. It works from any chat, including a stage's own session, and doesn't need the idea-to-code flow.
+
+1. Write `product/session.md` per [session.md](session.md). If the project has `product/handoff.md`, also add lasting taste, rejected ideas and reasons there: `session.md` is replaced by the next save.
+2. **Check it:** could someone who never saw this chat take the next step without asking the user anything already answered here? Fix what's missing.
+3. Stage finished and approved by the user → mark it `done` in `handoff.md` and go to §2. Otherwise start the new session now, without asking: running `/next` was the go. Start it as in §4, always with `use_worktree: false` so it sees the same uncommitted files, and with this brief:
+```
+Continue work from an earlier chat.
+Project: <absolute path of the current checkout>
+Read product/session.md first, then only the files it points to that you need for the next step. If a detail is missing, search its Transcript instead of asking the user again.
+<Skill set: Then invoke the <skill> skill and resume at "Where we are"; don't restart it.>
+Tell the user in at most 3 lines where we are, then do the next step.
+```
+   Text after `/next` ("/next now prototype it") is what the new session should do: put it under Next step, and it wins over the stage order.
+4. Tell the user what was saved in at most 3 lines, with the session link, so they can spot anything missing. Stop working here: two chats on the same files overwrite each other.
+
+A new idea typed after `/next` in an otherwise empty chat isn't mid-work.
+
+## 2. Between stages: read the state (cheaply)
+You are the orchestrator here: you route, the stage skills do the work. Read `product/handoff.md` and nothing else in full, plus `product/session.md` if it exists: when its stage or task isn't finished, offer to continue that first, using the §1 brief. Never load the spec, diagrams, prototype or code here: that is the bloat this skill exists to avoid.
 
 `B` = base branch: `dev` if it exists on origin, else the repo's default branch. For build state, `git fetch origin`, then list tasks from the base branch, since finished tasks land there by PR:
 ```bash
@@ -19,7 +41,7 @@ The first command prints the ready tasks: not passed, and every blocker passed. 
 
 No `handoff.md` but some of the files below exist → create it per [handoff.md](handoff.md), marking a stage `done` only if its files exist and the user confirms.
 
-## 2. Pick the stage
+## 3. Pick the stage
 First one in this order that isn't `done` or `skipped` under Stages:
 
 | Stage | Skill | Runs in | Leaves behind |
@@ -37,12 +59,12 @@ First one in this order that isn't `done` or `skipped` under Stages:
 - A loose research question at any stage → `/mattpocock-skills:research`, saved in `product/research/`. Relay its answer in a few lines.
 - Nothing left → say it's shipped and list open PRs.
 
-## 3. Confirm, then start
+## 4. Confirm, then start
 Tell the user in at most 4 lines: where the project is, the next stage, and anything under Open that blocks it. Ask for a go. Their yes covers that one stage (or the tasks you named), nothing after it.
 
 **Discovery:** invoke `product-discovery` here. When it finishes, tell the user to `/clear` and run `/next`: the interview is on disk now and only costs tokens from here.
 
-**First build only:** a worktree sees only what is committed and pushed. Check that `product/`, `CONTEXT.md`, `architecture/`, `prototype/` and `build/` are on `origin/$B`. If not, or if there is no remote, say so and ask before committing or pushing.
+**First build only:** a worktree sees only what is committed and pushed. Check that `product/`, `CONTEXT.md`, `architecture/`, `prototype/` and `build/` are on `origin/$B` (`product/session.md` stays uncommitted). If not, or if there is no remote, say so and ask before committing or pushing.
 
 **Everything else:** fill in this brief and add nothing. If the user gave new wishes in this chat, write them to `handoff.md` first so every later stage gets them too.
 ```
@@ -58,7 +80,7 @@ The user is in this session: ask them directly.
 
 Then stop. Don't poll, and don't start the next stage.
 
-## 4. When a stage reports back
+## 5. When a stage reports back
 - Check its files or PR exist; a report isn't proof. Then read `handoff.md` again.
 - After a build, add whatever its report says belongs in `handoff.md`. You are its only writer during builds, so parallel tasks never conflict.
-- Go to §2. Never mark a stage `done` that the user hasn't approved. Never merge a PR.
+- Go to §3. Never mark a stage `done` that the user hasn't approved. Never merge a PR.
