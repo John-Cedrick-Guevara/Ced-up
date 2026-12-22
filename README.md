@@ -17,6 +17,7 @@ You don't need the whole chain. [Install](#install) once, then pick what fits:
 |---|---|---|
 | An existing repo and a change to make | `/build-task add rate limiting to /login` | A plan to approve, then tests, code and a reviewed PR |
 | An idea, no code yet | `/product-discovery` | `product/spec.md`, then hand off to `/architecture-design` |
+| A change, on a token budget | `/quick-build add rate limiting to /login` | Same plan, tests, evidence and review, in one session instead of three agents |
 | A spec, no design | `/prototyping` | A clickable prototype on a Claude Design canvas |
 | A spec and an architecture | `/build-plan` | `build/tasks.json`, then `/build-task build T01` per task |
 | An open PR | `/review-pr 42` | A graded review (spec, logic, stress, security, data, deploy) posted once you OK it |
@@ -38,6 +39,7 @@ It copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and age
 | `prototyping` | Builds a clickable prototype on one Claude Design canvas that feels like the app: a coverage table first (every journey, FR and business rule on a screen, every state reachable by using the app), copy before layout, direction picked from 2–3 low-fi options, then one module per approved slice (hero first), each unslopped pass by pass and verified. Optional landing page (taste-skill) and side explorations (widgets, notch / Dynamic Island) | spec, glossary, architecture, your earlier work | Design canvas (Artifact), `prototype/copy.md`, `prototype/PREFERENCES.md` |
 | `build-plan` | Splits the build into small vertical-slice tasks, each with acceptance criteria, pass/fail checks and pointers to its architecture item and design screen | spec, architecture, prototype | `build/tasks.json`, `build/progress.md` |
 | `build-task` | Multi-agent build of one change from a plain prompt: planner → you approve → builder → reviewer (up to 3 rounds) → PR. One prompt = one PR. `/build-task <what you want>` (name a task, e.g. "build T03", to build from `build/tasks.json`) | your prompt, the repo | plan, commits, PR |
+| `quick-build` | Single-agent `build-task`: one session plans (you approve), commits the spec, writes acceptance tests then TDD, gathers evidence and the PR body; only the review runs apart, in a read-only `claude -p` session (review-pr, uac-check, e2e, up to 3 rounds). Same gates, far fewer tokens. `/quick-build <what you want>` | your prompt, the repo | plan, commits, PR |
 | `review-pr` | Reviews a PR or local branch: Gate 0 checks the spec is gradable, then six passes of rule cards (acceptance, logic, stress, security, data integrity, deployment), each PASS/FAIL with `file:line` evidence. Drafts one PR comment with a status and posts it once you OK it. Add a repo's own rule cards under `.claude/skills/review-pr/references/` | the PR, its spec or User acceptance checklist | PR comment |
 
 ### How a change is built
