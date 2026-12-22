@@ -17,9 +17,9 @@ Turn a raw idea into `product/spec.md` (clear vision, measurable success, builda
 ## Workflow
 Each phase is a `/grilling` round on its checklist below, with the product rules. Close a phase before the next; later phases may reopen earlier ones. Keep `CONTEXT.md` current with `/domain-modeling` as terms settle.
 
-1. **Intake.** Read the idea and any existing `product/spec.md` or `CONTEXT.md`. Restate it in one line.
+1. **Intake.** Read the idea and any existing `product/handoff.md`, `product/spec.md` or `CONTEXT.md`. Restate it in one line. Create `product/handoff.md` if it's missing (format: `~/.claude/skills/next/handoff.md`) and keep it current: taste, rejected ideas and reasons get lost first.
 2. **Problem.** Grill problem and users. No solutions yet.
-3. **Research.** Now that the problem is known: competitors, substitutes, current workarounds, why they fall short. Cite sources; mark gaps. Feed findings back into the problem.
+3. **Research.** Run it through `/mattpocock-skills:research` so the pages stay out of this chat: findings go to `product/research/<topic>.md`, and only a summary of 10 lines or fewer with the file path comes back. Now that the problem is known: competitors, substitutes, current workarounds, why they fall short. Cite sources; mark gaps. Feed findings back into the problem.
 4. **Vision and outcomes.** Write the press-release headline and vision. Set the north-star metric, input metrics, guardrails and kill criteria, each with baseline, target and date.
 5. **No-gos.** 3–5 things we will not build.
 6. **Solution.** At least two options, chosen one, rejected ones with why. Each must move the north star.
@@ -54,4 +54,6 @@ Every branch must be answered or explicitly ruled out:
 - Every requirement has an ID (`FR-xx`, `QA-xx`, `BR-xx`, `J-xx`) traced to a journey, and its status is validated or assumed. **Open Questions** is empty.
 - Every domain term in the spec is defined in `CONTEXT.md`.
 
-Stop there. Do not proceed into architecture, planning, or code.
+- `product/handoff.md` marks discovery `done` and holds what the spec doesn't.
+
+Stop there. Do not proceed into architecture, planning, or code. Tell the user to `/clear`, then `/next`.
