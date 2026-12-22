@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Add the rules, skills and agents to the current folder. Never overwrites a file.
+set -euo pipefail
+
+src=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+case "$PWD/" in
+  "$HOME/" | "$src/"*) echo "ced-up: run this inside a project folder, not $PWD" >&2; exit 1 ;;
+esac
+
+added=0 kept=0
+add() { # add <source dir> <destination dir>
+  local f to
+  while IFS= read -r -d '' f; do
+    to=$2/${f#"$1"/}
+    if [[ -e $to || -L $to ]]; then
+      echo "kept    $to"
+      kept=$((kept + 1))
+      continue
+    fi
+    mkdir -p "$(dirname "$to")"
+    cp "$f" "$to"
+    # why: skills point at ~/.claude/skills; a project copy must point at itself
+    if [[ $f == *.md ]]; then sed 's#~/\.claude/skills/#.claude/skills/#g' "$f" >"$to"; fi
+    added=$((added + 1))
+  done < <(find "$1" -type f ! -name .DS_Store ! -path '*/__pycache__/*' -print0)
+}
+
+add "$src/templates" .
+add "$src/zero-to-one" .claude/skills
+add "$src/agents" .claude/agents
+echo "ced-up: added $added files, kept $kept existing"

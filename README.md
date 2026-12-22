@@ -21,11 +21,13 @@ You don't need the whole chain. [Install](#install) once, then pick what fits:
 | A spec and an architecture | `/build-plan` | `build/tasks.json`, then `/build-task build T01` per task |
 | An open PR | `/review-pr 42` | A graded review (spec, logic, stress, security, data, deploy) posted once you OK it |
 
-To give Claude your coding standards too, copy the templates into your repo root:
+To put the rules, skills and agents inside a project (so they can be committed and shared with it), run this in its root after [installing](#install):
 
 ```sh
-cp -R ~/Ced-up/templates/. .   # AGENTS.md, CLAUDE.md, .agents/rules/
+ced-up
 ```
+
+It copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and agents into `.claude/`. Existing files are never overwritten, so to update one, delete it and run `ced-up` again. Commit what it adds: agents working in their own worktree only see committed files. Your own `~/.claude/skills` take precedence over a project's copy of the same skill.
 
 ## Skills (`zero-to-one/`) and agents (`agents/`)
 
@@ -71,7 +73,7 @@ Its spec is the PR body's User acceptance checklist. The builder generates it wi
 
 ## Project templates (`templates/`)
 
-Copy into any project (`build-plan` does it in task 01):
+`ced-up` copies these into a project (`build-plan` also does it in task 01):
 
 ```
 AGENTS.md          index of commands, rules and docs, as paths only
@@ -110,9 +112,19 @@ git clone https://github.com/John-Cedrick-Guevara/Ced-up ~/Ced-up
 mkdir -p ~/.claude/skills ~/.claude/agents
 for s in ~/Ced-up/zero-to-one/*/; do ln -s "${s%/}" ~/.claude/skills/; done
 for a in ~/Ced-up/agents/*.md; do ln -s "$a" ~/.claude/agents/; done
+mkdir -p ~/.local/bin && ln -s ~/Ced-up/ced-up ~/.local/bin/   # ~/.local/bin must be on your PATH
 ```
 
-For an existing project, copy `templates/` (including the hidden `.agents/`) into its root: `cp -R ~/Ced-up/templates/. .`
+Already installed before `ced-up` existed? Update your clone and link it once:
+
+```sh
+git -C ~/Ced-up pull
+mkdir -p ~/.local/bin && ln -s ~/Ced-up/ced-up ~/.local/bin/
+```
+
+If `ced-up` is "command not found", add `export PATH="$HOME/.local/bin:$PATH"` to your `~/.zshrc` or `~/.bashrc` and open a new terminal.
+
+For an existing project, run `ced-up` in its root.
 
 Then run `/product-discovery` in your project, or ask in plain words ("plan the build"), or `/build-task <what you want>` in any repo.
 
