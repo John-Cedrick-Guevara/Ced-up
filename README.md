@@ -89,7 +89,7 @@ Its spec is the PR body's User acceptance checklist. The builder generates it wi
 `ced-up` copies these into a project (`build-plan` also does it in task 01):
 
 ```
-AGENTS.md          index of commands, rules and docs, as paths only
+AGENTS.md          index of commands, rules and docs, plus the docs-first rule
 CLAUDE.md          @AGENTS.md
 .agents/rules/     coding standards
 ```
