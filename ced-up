@@ -8,10 +8,10 @@ case "$PWD/" in
 esac
 
 added=0 kept=0
-add() { # add <source dir> <destination dir>
+add() { # add <source file or dir> <destination>
   local f to
   while IFS= read -r -d '' f; do
-    to=$2/${f#"$1"/}
+    to=$2${f#"$1"}
     if [[ -e $to || -L $to ]]; then
       echo "kept    $to"
       kept=$((kept + 1))
@@ -25,7 +25,10 @@ add() { # add <source dir> <destination dir>
   done < <(find "$1" -type f ! -name .DS_Store ! -path '*/__pycache__/*' -print0)
 }
 
-add "$src/templates" .
-add "$src/zero-to-one" .claude/skills
+add "$src/templates/AGENTS.md" AGENTS.md
+add "$src/templates/CLAUDE.md" CLAUDE.md
+add "$src/templates/rules" .agents/rules
+# why: Claude Code finds skills one level deep, so the group folders are dropped
+for s in "$src"/skills/*/*/; do add "${s%/}" ".claude/skills/$(basename "$s")"; done
 add "$src/agents" .claude/agents
 echo "ced-up: added $added files, kept $kept existing"

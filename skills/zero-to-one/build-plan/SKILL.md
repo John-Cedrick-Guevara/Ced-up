@@ -17,7 +17,7 @@ Output: `build/tasks.json` (the roadmap, the agent's source of truth) and `build
 Follow the vertical-slice rules of `/to-tickets` (Pocock): each task cuts a narrow but complete path through every layer, is demoable on its own, fits one fresh session, and prefactoring comes first. One task = one PR; there is no size cap. Wide refactors use expand → migrate → contract.
 
 - **Task 01 is always the walking skeleton + verification harness:** the thinnest end-to-end path (UI → API → DB) deployed or runnable, plus the commands that prove it works (test, typecheck, lint, an e2e/browser check). Every later task reuses these. Verification is infrastructure, not an afterthought. Task 01 also sets the guardrails:
-  - Copy the contents of the `templates/` folder of this skills repo (two levels above this skill's real path) into the project root: `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `.agents/rules/`. Don't overwrite existing files; merge into them. Fill in the commands in `AGENTS.md`.
+  - Copy from the `templates/` folder of this skills repo (three levels above this skill's real path) into the project root: `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), and `rules/` as `.agents/rules/`. Don't overwrite existing files; merge into them. Fill in the commands in `AGENTS.md`.
   - Add a `PostToolUse` hook (matcher `Edit|Write`) in `.claude/settings.json` that runs the project's lint and typecheck on the edited file and exits 2 with the errors on failure, so Claude fixes them immediately.
   - Lockfile committed; dependency advisory check and secret scan in CI.
 - Order by the spec's build order and risk: riskiest unknown early.
