@@ -11,7 +11,7 @@ The detail behind the [README](../README.md): what each skill reads and writes, 
 | `product-discovery` | Grills you like a product manager until every decision is made | your idea | `product/spec.md`, `CONTEXT.md`, `product/handoff.md`, `product/research/` |
 | `architecture-design` | Designs the system as container-box diagrams, a flowchart per core feature and decisions, with every requirement mapped to an owner | spec, glossary | `architecture/*.mmd` + `decisions.md` (agent context), architecture page (Claude Artifact) |
 | `prototyping` | Builds a clickable prototype on one Claude Design canvas that feels like the app: a coverage table first (every journey, FR and business rule on a screen, every state reachable by using the app), copy before layout, direction picked from 2–3 low-fi options, then one module per approved slice (hero first), each unslopped pass by pass and verified. Optional landing page (taste-skill) and side explorations (widgets, notch / Dynamic Island) | spec, glossary, architecture, your earlier work | Design canvas (Artifact), `prototype/copy.md`, `prototype/PREFERENCES.md` |
-| `build-plan` | Splits the build into small vertical-slice tasks, each with acceptance criteria, pass/fail checks and pointers to its architecture item and design screen | spec, architecture, prototype | `build/tasks.json`, `build/progress.md` |
+| `build-plan` | Splits the build into a few milestones (about 8 acceptance criteria each, one PR each), with the small slices as `steps` inside. You approve the list once; a task then builds without asking again unless something is unclear. Each has acceptance criteria, pass/fail checks and pointers to its architecture item and design screen | spec, architecture, prototype | `build/tasks.json`, `build/progress.md` |
 | `build-task` | Multi-agent build of one change from a plain prompt: planner → you approve → builder → reviewer (up to 3 rounds) → PR. One prompt = one PR. `/build-task <what you want>` (name a task, e.g. "build T03", to build from `build/tasks.json`) | your prompt, the repo | plan, commits, PR |
 
 ### Maintain: changes to an existing repo
@@ -43,17 +43,18 @@ The detail behind the [README](../README.md): what each skill reads and writes, 
 
 ```
 /build-task <what you want>
-  → task-planner  (Opus, read-only)   prompt → plan: approach, touchpoints file:line, AC/MNB criteria, tests, verify  ✋ you approve
+  → task-planner  (Opus, read-only)   prompt → plan: approach, touchpoints file:line, AC/MNB criteria, tests, verify  ✋ you approve (already done for an approved roadmap task)
   → own worktree / Paseo workspace, plan committed as docs/{features,fixes}/<slug>/<slug>-spec.md
   → task-builder  (Opus)              acceptance tests first (one per criterion, committed alone) → TDD at the plan's seams
                                       → lint hook → evidence → PR body (uac-check OK)
   → task-reviewer (Sonnet, read-only) uac-check, acceptance tests untouched, runs verify + e2e + every UAC step itself,
                                       /review-pr (6 passes + rules) → APPROVED | CHANGES → builder (max 3 rounds)
-  → orchestrator opens the PR, posts the review-pr report                                                      ✋ senior merges
+  → orchestrator opens the PR, posts the review-pr report, waits for CI (ci-gate: only GREEN is ready)                                                      ✋ senior merges
 ```
 
 - Agents live in [`agents/`](../agents/): [`task-planner`](../agents/task-planner.md), [`task-builder`](../agents/task-builder.md), [`task-reviewer`](../agents/task-reviewer.md) (shared with `quick-build`), and [`verifier`](../agents/verifier.md) (Haiku), which runs test and lint commands for `quick-build` and returns only failures. The approved plan is committed as `docs/features/<slug>/<slug>-spec.md` or `docs/fixes/<slug>/<slug>-spec.md`: about a page of context (goal, root cause, decision and rejected options, touchpoints, AC/MNB, risks, test plan, verify, rollout, rollback, out of scope) for whoever edits that code next. It's the spec `review-pr`'s Gate 0 finds from the `feat/`/`fix/` branch. The builder keeps it true to the code but can't change its criteria. Working files (PR body, reviews) live in `<git-common-dir>/build-task/<slug>/`, shared across worktrees and never committed.
 - The planner treats your prompt's assumptions as hypotheses to check against the code: root cause with `file:line` for a fix, the existing pattern to copy for a feature, non-goals, rabbit holes, rollout and rollback.
+- [`ci-gate`](../skills/zero-to-one/build-task/ci-gate) waits for the PR's checks and tells a failed test from CI that never ran (billing, no runner, merge conflict). Anything but `GREEN` is reported and commented on the PR as not ready to merge. It can't stop someone from pressing merge: for that, make the checks required in GitHub where the plan allows it.
 - After two failed fixes, or three review rounds with blockers left, it stops and asks instead of looping.
 
 ## The review

@@ -55,7 +55,8 @@ First one in this order that isn't `done` or `skipped` under Stages:
 - Prototype is optional: no UI → offer to skip it.
 - Build: use `build-task` instead of `quick-build` only when the user asks for it.
 - One change to an existing app isn't an idea to discover: go straight to `quick-build <what they want>`.
-- Offer several build tasks at once only when they are all ready and clearly touch different parts of the app.
+- Before starting a build, check the base branch's last CI run: `gh run list --branch "$B" --limit 1 --json conclusion,url`. Failed → tell the user and offer to fix that first: a task built on a red base can't prove itself.
+- Build one task at a time. Start two together only when the user asks for it, both are ready, and they touch different parts of the app. Never more than two.
 - A loose research question at any stage → `/mattpocock-skills:research`, saved in `product/research/`. Relay its answer in a few lines.
 - Nothing left → say it's shipped and list open PRs.
 
@@ -81,6 +82,6 @@ The user is in this session: ask them directly.
 Then stop. Don't poll, and don't start the next stage.
 
 ## 5. When a stage reports back
-- Check its files or PR exist; a report isn't proof. Then read `handoff.md` again.
+- Check its files or PR exist; a report isn't proof. For a PR, run `~/.claude/skills/build-task/ci-gate <pr> --wait 0`: anything but `GREEN` isn't ready to merge, so say so. Then read `handoff.md` again.
 - After a build, add whatever its report says belongs in `handoff.md`. You are its only writer during builds, so parallel tasks never conflict.
 - Go to §3. Never mark a stage `done` that the user hasn't approved. Never merge a PR.

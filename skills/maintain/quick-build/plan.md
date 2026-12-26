@@ -8,7 +8,7 @@ Read-only until the user approves: no edits, commits or installs. The user's pro
 - **Feature:** find the closest existing feature and how it's built (route → UI → service → data, tests). Copy that pattern; don't invent one. Reuse existing helpers, components and installed dependencies.
 - Grep every caller of anything that would change. Odd code on the path → `git log -L` / `git blame` before calling it wrong.
 - Flag what makes it bigger than it looks: schema or API contract changes (expand → migrate → contract), permissions, missing tests on touched code (characterization test first).
-- Too big for one reviewable PR → propose the split under Open questions; don't plan all of it.
+- Too big for one reviewable PR → propose the split under Open questions; don't plan all of it. A roadmap task is already sized: plan all of it, following its `steps` and using its `data` exactly, and raise a split only if the code shows it's much bigger than it looked.
 
 ## Output
 The approved plan is committed as the change's permanent doc and review-pr grades against it. Write it for someone editing this code in a year: solid context, no chatter, about a page. Before planning, look in `docs/features/` and `docs/fixes/` for docs on the same area, read them, and link them under Related.
