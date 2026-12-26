@@ -24,6 +24,7 @@ The detail behind the [README](../README.md): what each skill reads and writes, 
 
 | Skill | Does | Reads | Writes |
 |---|---|---|---|
+| `go` | Front door: turns a rough prompt or a finished brainstorm into a brief (your words kept verbatim, goal, done when, proof, limits, known facts), then starts one route: tiny fix, `quick-build`, `build-task` or `next`. Offers to set up a repo with no agent rules | your prompt or this chat | a brief, the setup PR, tiny fixes |
 | `next` | Moves work to a fresh session: saves a long chat and continues it, or finds and starts the next stage | this chat, `product/handoff.md`, `build/tasks.json` | `product/session.md`, `product/handoff.md` |
 | `review-pr` | Reviews a PR or local branch: Gate 0 checks the spec is gradable, then six passes of rule cards (acceptance, logic, stress, security, data integrity, deployment), each PASS/FAIL with `file:line` evidence. Drafts one PR comment with a status and posts it once you OK it. Add a repo's own rule cards under `.claude/skills/review-pr/references/` | the PR, its spec or User acceptance checklist | PR comment |
 
@@ -38,7 +39,7 @@ The detail behind the [README](../README.md): what each skill reads and writes, 
 
 ## How a change is built
 
-`/build-task` is the switch: plain prompts stay single-agent. The main session only orchestrates; each agent starts with a fresh context and gets paths, never the orchestrator's opinion.
+`/build-task` is the switch, typed by you or picked by `/go` for risky changes: plain prompts stay single-agent. The main session only orchestrates; each agent starts with a fresh context and gets paths, never the orchestrator's opinion.
 
 ```
 /build-task <what you want>
