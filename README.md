@@ -13,6 +13,7 @@ product-discovery → architecture-design → prototyping → build-plan → bui
 
 | You have | Run | You get |
 |---|---|---|
+| Any request, or a brainstorm that is ready | `/go <rough prompt>` or just `/go` | A brief, then the right skill below, or a tiny fix done on the spot |
 | **Zero to one** | | |
 | An idea, no code yet | `/next <your idea>` | Every stage in order, each in its own session |
 | An idea, and you only want the spec | `/product-discovery` | `product/spec.md` |
@@ -30,7 +31,7 @@ product-discovery → architecture-design → prototyping → build-plan → bui
 skills/
   zero-to-one/   product-discovery, architecture-design, prototyping, build-plan, build-task
   maintain/      quick-build
-  shared/        next, review-pr
+  shared/        go, next, review-pr
 agents/          the helpers build-task and quick-build call
 templates/       AGENTS.md, CLAUDE.md and coding rules for your projects
 docs/            how it all works
@@ -69,4 +70,6 @@ Run this in the project's root:
 ced-up
 ```
 
-It copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and agents into `.claude/`. Existing files are never overwritten, so to update one, delete it and run `ced-up` again. Commit what it adds: agents working in their own worktree only see committed files. Your own `~/.claude/skills` take precedence over a project's copy of the same skill.
+`ced-up --rules` adds only `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`; `/go` offers that for a repo without them and fills in the commands.
+
+Without the flag it copies `AGENTS.md`, `CLAUDE.md` and `.agents/rules/`, plus the skills and agents into `.claude/`. Existing files are never overwritten, so to update one, delete it and run `ced-up` again. Commit what it adds: agents working in their own worktree only see committed files. Your own `~/.claude/skills` take precedence over a project's copy of the same skill.

@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Add the rules, skills and agents to the current folder. Never overwrites a file.
+# --rules: only AGENTS.md, CLAUDE.md and the coding rules.
 set -euo pipefail
+
+case "${1:-}" in
+  "" | --rules) ;;
+  *) echo "usage: ced-up [--rules]" >&2; exit 2 ;;
+esac
 
 src=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 case "$PWD/" in
@@ -28,7 +34,9 @@ add() { # add <source file or dir> <destination>
 add "$src/templates/AGENTS.md" AGENTS.md
 add "$src/templates/CLAUDE.md" CLAUDE.md
 add "$src/templates/rules" .agents/rules
-# why: Claude Code finds skills one level deep, so the group folders are dropped
-for s in "$src"/skills/*/*/; do add "${s%/}" ".claude/skills/$(basename "$s")"; done
-add "$src/agents" .claude/agents
+if [[ ${1:-} != --rules ]]; then
+  # why: Claude Code finds skills one level deep, so the group folders are dropped
+  for s in "$src"/skills/*/*/; do add "${s%/}" ".claude/skills/$(basename "$s")"; done
+  add "$src/agents" .claude/agents
+fi
 echo "ced-up: added $added files, kept $kept existing"
