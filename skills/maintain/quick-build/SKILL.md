@@ -7,7 +7,7 @@ description: Single-agent, lower-token alternative to build-task. Builds one cha
 
 One agent plans, builds and proves the change, in short sessions: one to plan, a fresh one to build. Two helpers run apart: `verifier` runs the suites and returns only failures, and `task-reviewer` reviews code it never saw you write. Done means proven, reviewed by someone who didn't write it, and up as a PR. The user's merge is the approval.
 
-`SK` = this skill's dir. `BT` = `~/.claude/skills/build-task` (shared `uac-check`, commit and PR formats). `B` = base branch: `B=$(git ls-remote --exit-code --heads origin dev >/dev/null && echo dev || gh repo view --json defaultBranchRef -q .defaultBranchRef.name)`. `D` = `$(git rev-parse --path-format=absolute --git-common-dir)/quick-build/<slug>` (shared by every worktree, never committed): `plan.md`, `pr.md`, `review-<R>.md`, `progress.md` (only after a mid-build handoff). `SPEC` = `docs/features/<slug>/<slug>-spec.md` (feat) or `docs/fixes/<slug>/<slug>-spec.md` (fix): the committed plan, the change's permanent doc and the spec review-pr grades. Review model = `review=<model>` from the args (`sonnet`, `opus`), else the one pinned in `task-reviewer`; suggest `review=opus` in the plan when it touches auth, billing or migrations. If the repo has `.agents/rules/issues-and-prs.md` or its own PR template, commit style or branch naming, those win over this skill.
+`SK` = this skill's dir. `BT` = `~/.claude/skills/build-task` (shared `uac-check`, `ci-gate`, commit and PR formats). `B` = base branch: `B=$(git ls-remote --exit-code --heads origin dev >/dev/null && echo dev || gh repo view --json defaultBranchRef -q .defaultBranchRef.name)`. `D` = `$(git rev-parse --path-format=absolute --git-common-dir)/quick-build/<slug>` (shared by every worktree, never committed): `plan.md`, `pr.md`, `review-<R>.md`, `progress.md` (only after a mid-build handoff). `SPEC` = `docs/features/<slug>/<slug>-spec.md` (feat) or `docs/fixes/<slug>/<slug>-spec.md` (fix): the committed plan, the change's permanent doc and the spec review-pr grades. Review model = `review=<model>` from the args (`sonnet`, `opus`), else the one pinned in `task-reviewer`; suggest `review=opus` in the plan when it touches auth, billing or migrations. If the repo has `.agents/rules/issues-and-prs.md` or its own PR template, commit style or branch naming, those win over this skill.
 
 **Phase beacon.** When the Paseo `update_workspace` tool is available, send `update_workspace({ metadata: { "quick-build": { task: "<slug>", step, state, note, at: "<ISO time>" } } })` at each **⟶** and whenever you stop to ask (`state: waiting`). `step`: `plan build verify review pr done`. `state`: `running waiting failed done`. Skip silently without the tool.
 
@@ -31,6 +31,8 @@ Then stop: two sessions on one worktree overwrite each other.
 Args = a slug whose `D/plan.md` exists → it's approved already (a handoff). `D/progress.md` exists too → read it, `cd` to the branch's worktree and resume at its step. Otherwise go to §2.
 No such plan → **⟶** `plan/running` and plan per [plan.md](plan.md): investigate read-only, then show the plan in full. **⟶** `plan/waiting`. Revise on feedback until the user approves, then write only the doc part (above the `---` line) to `D/plan.md` (with `#<N>` on its Related line if the prompt named a GitHub issue: the next session never sees the prompt), settle §2.1 with the user, and hand off (Fresh sessions). No approval, no build.
 
+**Roadmap task already approved** (its entry in `build/tasks.json` has `approved`): show the plan, but don't wait. Go on as if the user had approved it, unless one of these is true: Open questions isn't `none`; an assumption in the task turned out ❌; or the plan needs something the task doesn't name that the user would want to decide (a new paid service, a destructive or irreversible data change, a change to what users can do). Then ask only about that.
+
 ## 2. Workspace
 1. Guardrails: `.claude/settings.json` has a lint/typecheck `PostToolUse` hook and CI runs tests. Missing → say which and ask whether to go on. Settled before the handoff, so don't ask twice.
 2. `git fetch origin`. Branch `<Type>/<slug>` (`feat/…` or `fix/…` from the plan). Never build in the main checkout.
@@ -44,7 +46,7 @@ No such plan → **⟶** `plan/running` and plan per [plan.md](plan.md): investi
 **⟶** `build/running`.
 1. Read `.agents/rules/` (paths in `AGENTS.md`): always engineering-principles, code-quality, documentation; `security.md` for server/API, auth, input or data access; `performance.md` for UI, queries, endpoints, jobs or caching. No `.agents/rules/` → follow the repo's own conventions and the code around the change.
 2. **Acceptance tests first.** One black-box test per `AC-i` and `MNB-i`, as the Test plan says (an MNB already covered by an existing test needs none). Run them: AC tests must fail for the right reason, MNB tests must pass. Commit them alone as `test(<slug>): acceptance tests`. Never weaken them later; if one is wrong, stop and tell the user.
-3. **Then TDD** at the plan's unit seams via `mattpocock-skills:tdd` (invoke it; the seams are already approved). One slice at a time until every acceptance test is green, checking the context size after each.
+3. **Then TDD** at the plan's unit seams via `mattpocock-skills:tdd` (invoke it; the seams are already approved). One slice at a time (a roadmap task's `steps`, in order) until every acceptance test is green, checking the context size after each.
 4. Commit per `BT/references/commits.md`. Fix lint and typecheck errors from the hook before moving on.
 5. **Keep the spec true.** If the code ends up differing from its Decision, Touchpoints, Verify or Rollout, update those sections in the same commit. Never change its Acceptance criteria or Must not break.
 6. Stay inside the plan; note anything else for the PR's follow-ups. After two failed fixes on the same problem, stop, report the wrong assumption and ask.
@@ -76,7 +78,8 @@ On `VERDICT: APPROVED`:
 1. Append to `D/pr.md`: `## Review` with rounds, the review model, and the review's 🟡 notes and UNVERIFIED items as follow-ups.
 2. `git push -u origin HEAD`, then `gh pr create --base "$B" --title "<feat|fix>(<slug>): <what this PR does>" --body-file D/pr.md`.
 3. Post the last review's review-pr report (from `<!-- review-pr -->` to before `VERDICT:`, with the PR number filled in) as a PR comment: `gh pr comment <pr> --body-file -`. A later `/review-pr` edits that same comment.
-4. **⟶** `pr/done` ("#<pr>"). Delete `D/progress.md` if it exists. Report the PR URL and the follow-ups. Stop. The next change starts in a fresh session.
+4. **CI gate:** **⟶** `pr/running` ("waiting for CI") and follow `BT/references/ci-gate.md`.
+5. `GREEN` → **⟶** `pr/done` ("#<pr>"), otherwise `pr/failed` with the result. Delete `D/progress.md` if it exists. Report the gate's result first, then the PR URL and the follow-ups. Stop. The next change starts in a fresh session.
 
 ## Never
-Build without an approved plan. Change the spec's criteria or weaken an acceptance test. Review your own work. Open a PR without uac-check `OK` and an APPROVED review. Merge it.
+Build without an approved plan. Change the spec's criteria or weaken an acceptance test. Review your own work. Open a PR without uac-check `OK` and an APPROVED review. Call a PR ready unless ci-gate says `GREEN`. Merge it.

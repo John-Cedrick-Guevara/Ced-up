@@ -31,6 +31,8 @@ User feedback:
 ```
 Repeat until the user approves. Then write only the doc part (above the `---` line) to `D/plan.md`. No approval, no build.
 
+**Roadmap task already approved** (its entry in `build/tasks.json` has `approved`): show the plan, but don't wait. Go on as if the user had approved it, unless one of these is true: Open questions isn't `none`; an assumption in the task turned out ❌; or the plan needs something the task doesn't name that the user would want to decide (a new paid service, a destructive or irreversible data change, a change to what users can do). Then ask only about that.
+
 ## 2. Workspace
 1. Guardrails: `.claude/settings.json` has a lint/typecheck `PostToolUse` hook and CI runs tests. Missing → say which and ask whether to go on.
 2. `git fetch origin`. Branch `<Type>/<slug>` (`feat/…` or `fix/…` from the plan).
@@ -73,7 +75,8 @@ On `VERDICT: APPROVED`:
 1. Append to `D/pr.md`: `## Review` with rounds, `task-reviewer` (sonnet), and the review's 🟡 notes and UNVERIFIED items as follow-ups.
 2. `git push -u origin HEAD`, then `gh pr create --base "$B" --title "<feat|fix>(<slug>): <what this PR does>" --body-file D/pr.md`.
 3. Post the last review's review-pr report (from `<!-- review-pr -->` to before `VERDICT:`, with the PR number filled in) as a PR comment: `gh pr comment <pr> --body-file -`. A later `/review-pr` edits that same comment.
-4. **⟶** `pr/done` ("#<pr>"). Report the PR URL and the Follow-ups. Stop.
+4. **CI gate:** **⟶** `pr/running` ("waiting for CI") and follow [references/ci-gate.md](references/ci-gate.md). `FAILED` → send `task-builder` the §3 brief with the last line `CI failed: <check link>. Fix the cause.`
+5. `GREEN` → **⟶** `pr/done` ("#<pr>"), otherwise `pr/failed` with the result. Report the gate's result first, then the PR URL and the Follow-ups. Stop.
 
 ## Never
-Write code, plans or reviews yourself. Build without an approved plan. Brief a subagent with anything but the templates above. Open a PR without uac-check `OK` and an APPROVED review. Merge it.
+Write code, plans or reviews yourself. Build without an approved plan. Brief a subagent with anything but the templates above. Open a PR without uac-check `OK` and an APPROVED review. Call a PR ready unless ci-gate says `GREEN`. Merge it.

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""ci-gate: wait for a PR's checks and say whether it is ready to merge.
+
+Usage (from the repo):  ci-gate PR [--head SHA] [--wait MINUTES]
+  --head   the commit you just pushed; checks of an older commit are ignored
+
+Last line and exit code:
+  0 GREEN      every check passed
+  1 FAILED     a check ran and failed: fix the code or the workflow
+  2 BLOCKED    a check never ran (billing, no runner, cancelled): code can't fix it
+  3 NO CHECKS  nothing ran on this PR
+  4 PENDING    still running when the wait ended
+  5 ERROR      GitHub could not be read
+"""
+import argparse, json, re, subprocess, sys, time
+
+
+def gh(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    return r.stdout.strip(), r.stderr.strip()
+
+
+def api(path):
+    out, _ = gh("api", path)
+    try:
+        return json.loads(out)
+    except ValueError:
+        return None
+
+
+def why_not_run(check):
+    """Reason a failed check never ran, or None if it really ran."""
+    if check["bucket"] == "cancel":
+        return "cancelled"
+    m = re.search(r"github\.com/([^/]+/[^/]+)/actions/runs/\d+/job/(\d+)", check.get("link") or "")
+    job = m and api(f"repos/{m[1]}/actions/jobs/{m[2]}")
+    if not isinstance(job, dict) or job.get("steps") != []:
+        return None  # not a GitHub Actions job, unreadable, or it had steps: treat as a real failure
+    notes = api(f"repos/{m[1]}/check-runs/{m[2]}/annotations") or []
+    return next((n["message"] for n in notes if n.get("message")), "the job had no steps")
+
+
+def done(code, word, detail=""):
+    print(f"{word}{': ' + detail if detail else ''}")
+    sys.exit(code)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("pr")
+    p.add_argument("--head")
+    p.add_argument("--wait", type=float, default=20)
+    p.add_argument("--every", type=float, default=15, help=argparse.SUPPRESS)
+    a = p.parse_args()
+    start = time.time()
+    grace = min(60, a.wait * 60)  # checks take a moment to appear after a push
+    while True:
+        waited = time.time() - start
+        out, err = gh("pr", "view", a.pr, "--json", "headRefOid,mergeable")
+        if not out:
+            done(5, "ERROR", err)
+        pr = json.loads(out)
+        stale = bool(a.head) and pr["headRefOid"] != a.head
+        out, err = gh("pr", "checks", a.pr, "--json", "name,bucket,link")
+        if not out and "no checks" not in err:
+            done(5, "ERROR", err)
+        checks = [] if stale or not out else [c for c in json.loads(out) if c["bucket"] != "skipping"]
+        pending = [c["name"] for c in checks if c["bucket"] == "pending"]
+        if checks and not pending:
+            break
+        if not checks and waited >= grace:
+            if stale:
+                done(4, "PENDING", f"the PR is still at {pr['headRefOid'][:7]}, not {a.head[:7]}")
+            done(3, "NO CHECKS", "merge conflict, so CI can't start" if pr["mergeable"] == "CONFLICTING" else "")
+        if waited >= a.wait * 60:
+            done(4, "PENDING", ", ".join(pending))
+        time.sleep(a.every)
+    failed, blocked = [], []
+    for c in checks:
+        if c["bucket"] == "pass":
+            continue
+        reason = why_not_run(c)
+        (blocked if reason else failed).append(c["name"])
+        print(f"- {c['name']}: {'did not run: ' + reason if reason else 'failed'} {c.get('link') or ''}")
+    if failed:
+        done(1, "FAILED", ", ".join(failed))
+    if blocked:
+        done(2, "BLOCKED", ", ".join(blocked))
+    done(0, "GREEN", f"{len(checks)} checks passed")
+
+
+if __name__ == "__main__":
+    main()
